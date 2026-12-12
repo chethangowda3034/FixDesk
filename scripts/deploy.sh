@@ -49,6 +49,11 @@ fi
 
 if apply_image "$candidate" &&
    [[ "$(running_image)" == "$candidate" ]] && wait_ready; then
+  if ! grep -q '^FIXDESK_IMAGE=' "$env_file" ||
+     ! sed -i "s|^FIXDESK_IMAGE=.*|FIXDESK_IMAGE=$candidate|" "$env_file"; then
+    echo "The new image is healthy, but the restart default was not saved." >&2
+    exit 2
+  fi
   echo "Deployed: $candidate"
   exit 0
 fi
