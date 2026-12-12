@@ -1,0 +1,9 @@
+[Unit]
+Description=Check FixDesk readiness
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=fixdesk-monitor
+TimeoutStartSec=10s
+ExecStart=/usr/local/bin/fixdesk-check-uptime
