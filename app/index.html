@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FixDesk</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#173128;background:#eef3ef}body{max-width:860px;margin:0 auto;padding:28px 18px}
+header{margin:1rem 0 2rem}h1{margin:0;font-size:clamp(3rem,10vw,5rem);letter-spacing:-.07em}h2{margin-top:0}
+small{font-weight:750;letter-spacing:.1em;text-transform:uppercase}section,li{background:#fff;border:1px solid #d2ddd5;border-radius:14px;padding:1rem 1.25rem;margin-bottom:.75rem}label{display:block;font-weight:650;margin:.65rem 0}input,textarea{display:block;width:100%;box-sizing:border-box;padding:.6rem;border:1px solid #6c8478;border-radius:6px;font:inherit;margin-top:.25rem}button{background:#165c43;color:white;border:0;padding:.65rem .85rem;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.6;cursor:wait}ul{padding:0;list-style:none}li p{white-space:pre-wrap;overflow-wrap:anywhere}#message{min-height:1.5rem}#tickets h3{overflow-wrap:anywhere;margin:.5rem 0}
+</style></head><body>
+<header><small>IT helpdesk / local demo</small><h1>FixDesk</h1><p>Log a problem and follow it from open to resolved.</p></header>
+<section><h2>New ticket</h2><form id="new">
+<label>Title<input name="title" required minlength="3" maxlength="120" placeholder="Wi-Fi isn't working in Lab 3"></label>
+<label>Description<textarea name="description" required minlength="3" maxlength="1500" rows="3"></textarea></label>
+<button type="submit">Create ticket</button>
+</form><p id="message" role="status"></p></section>
+<h2>Recent tickets</h2><ul id="tickets"></ul>
+<script>
+const list = document.querySelector('#tickets');
+const form = document.querySelector('#new');
+const msg = document.querySelector('#message');
+const labels = {open:'Open',in_progress:'In progress',resolved:'Resolved'};
+const next = {open:'in_progress',in_progress:'resolved'};
+async function api(path, method='GET', body) {
+  const opts = {method};
+  if (body) {opts.headers={'Content-Type':'application/json'}; opts.body=JSON.stringify(body);}
+  const res = await fetch(path, opts);
+  const data = await res.json();
+  if (!res.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Could not save. Check your input or try again.');
+  return data;
+}
+function add(parent, tag, value) {
+  const el = document.createElement(tag);
+  el.textContent = value;
+  parent.append(el);
+  return el;
+}
+async function refresh() {
+  const rows = await api('/api/tickets');
+  list.replaceChildren();
+  if (!rows.length) add(list, 'li', 'No tickets yet.');
+  for (const t of rows) {
+    const card = add(list,'li','');
+    add(card,'small','#'+t.id+' / '+labels[t.status]);
+    add(card,'h3',t.title); add(card,'p',t.description);
+    if (next[t.status]) {
+      const btn = add(card,'button','Move to '+labels[next[t.status]]);
+      btn.onclick=async()=>{
+        btn.disabled=true;
+        try {await api('/api/tickets/'+t.id+'/status','PATCH',{status:next[t.status]});msg.textContent='Ticket updated.';await refresh();}
+        catch(e){msg.textContent=e.message;}
+        finally {btn.disabled=false;}
+      };
+    }
+  }
+}
+form.onsubmit=async(e)=>{
+  e.preventDefault();
+  const btn=form.querySelector('button'); btn.disabled=true;
+  try {await api('/api/tickets','POST',Object.fromEntries(new FormData(form)));form.reset();msg.textContent='Ticket created.';await refresh();}
+  catch(e){msg.textContent=e.message;}
+  finally {btn.disabled=false;}
+};
+refresh().catch(e=>msg.textContent=e.message);
+</script></body></html>
