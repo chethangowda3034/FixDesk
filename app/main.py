@@ -73,6 +73,9 @@ def create_app(database_url=None, sqlite_path=None):
     @app.get("/health")
     def health():
         return {"status": "ok"}
+    @app.get("/version")
+    def version():
+        return {"version": os.getenv("FIXDESK_VERSION", "dev")}
 
     @app.get("/ready")
     def ready(response: Response):

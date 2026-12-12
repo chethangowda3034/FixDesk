@@ -1,4 +1,5 @@
 import os
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,6 +22,11 @@ class ApiTests(unittest.TestCase):
             self.assertIn("<title>FixDesk</title>", c.get("/").text)
             self.assertEqual(c.get("/health").json(), {"status": "ok"})
             self.assertEqual(c.get("/ready").json(), {"status": "ready"})
+            
+    def test_version_returns_build_id(self):
+        with patch.dict(os.environ, {"FIXDESK_VERSION": "test-build"}):
+            with TestClient(self.app) as c:    
+                self.assertEqual(c.get("/version").json(), {"version": "test-build"})        
 
     def test_ticket_flow(self):
         with TestClient(self.app) as c:
