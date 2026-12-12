@@ -1,0 +1,31 @@
+name: fixdesk-deploy
+services:
+  app:
+    image: "${FIXDESK_IMAGE:?Set FIXDESK_IMAGE}"
+    ports:
+      - "127.0.0.1:8080:8000"
+    environment:
+      DATABASE_URL: "postgresql://fixdesk:${FIXDESK_DB_PASSWORD:?Set the database password}@db:5432/fixdesk"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: fixdesk
+      POSTGRES_PASSWORD: "${FIXDESK_DB_PASSWORD:?Set the database password}"
+      POSTGRES_DB: fixdesk
+    volumes:
+      - tickets_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "fixdesk", "-d", "fixdesk"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+volumes:
+  tickets_data:
